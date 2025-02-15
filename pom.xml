@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.sonarsource.parent</groupId>
+        <artifactId>parent</artifactId>
+        <version>83.0.0.2369</version>
+    </parent>
+
+    <groupId>io.github.dumasd</groupId>
+    <artifactId>sonarqube-community-plugin</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>sonarqube-community-plugin</name>
+    <url>https://github.com/dumasd/sonarqube-community-plugin</url>
+    <modules>
+        <module>common</module>
+        <module>sonarqube-community-cluster-plugin</module>
+    </modules>
+    <description>Dumasd SonarQube Community Plugins</description>
+    <organization>
+        <name>Dumasd</name>
+        <url>https://github.com/dumasd</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>GNU LGPL 3</name>
+            <url>http://www.gnu.org/licenses/lgpl.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>bruce.wu</id>
+            <name>Bruce Wu</name>
+            <email>wukai213@gmail.com</email>
+        </developer>
+    </developers>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <license.owner>dumasd</license.owner>
+        <license.mailto>wukai213@gmail.com</license.mailto>
+        <jdk.min.version>17</jdk.min.version>
+
+    </properties>
+
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>5.11.4</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+</project>
