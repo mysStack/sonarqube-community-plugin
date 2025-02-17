@@ -29,12 +29,11 @@ import org.sonar.process.cluster.hz.DistributedCallback;
 import org.sonar.process.cluster.hz.HazelcastMember;
 import org.sonar.process.cluster.hz.HazelcastMemberBuilder;
 
-import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.Lock;
-import java.util.stream.Collectors;
 
 import static org.sonar.process.ProcessProperties.Property.CLUSTER_ENABLED;
 import static org.sonar.process.ProcessProperties.Property.CLUSTER_HZ_HOSTS;
@@ -61,11 +60,8 @@ public abstract class AbstractHazelcastMember implements HazelcastMember {
 
   protected abstract ProcessId getProcessId();
 
-  protected HazelcastMember getHazelcastMember() {
-    if (hazelcastMember == null) {
-      throw new IllegalStateException("Cluster is not supported");
-    }
-    return hazelcastMember;
+  private HazelcastMember getHazelcastMember() {
+    return Objects.requireNonNull(hazelcastMember, "HazelcastMember not initialized");
   }
 
   @Override
@@ -120,7 +116,9 @@ public abstract class AbstractHazelcastMember implements HazelcastMember {
 
   @Override
   public void close() {
-    getHazelcastMember().close();
+    if (this.hazelcastMember != null) {
+      this.hazelcastMember.close();
+    }
   }
 
   private HazelcastMember createHazelcastMember() {

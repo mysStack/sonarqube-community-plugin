@@ -21,29 +21,16 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.instrument.Instrumentation;
 import java.lang.instrument.UnmodifiableClassException;
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Optional;
 
+/**
+ * @author Bruce.Wu
+ * @since 2025-02-17
+ */
 public class CommunityClusterAgent {
   private static final Logger LOGGER = LoggerFactory.getLogger(CommunityClusterAgent.class);
 
   public static void premain(String args, Instrumentation instrumentation)
       throws UnmodifiableClassException, ClassNotFoundException {
-    Component component =
-        Component.fromString(args)
-            .orElseThrow(() -> new IllegalArgumentException("Invalid/missing agent argument"));
-    LOGGER.info("Loading agent {}", component);
-  }
-
-  private enum Component {
-    CE,
-    WEB;
-
-    private static Optional<Component> fromString(String input) {
-      return Arrays.stream(values())
-          .filter(v -> v.name().toLowerCase(Locale.ENGLISH).equals(input))
-          .findFirst();
-    }
+    LOGGER.info("Loading CommunityClusterAgent");
   }
 }
