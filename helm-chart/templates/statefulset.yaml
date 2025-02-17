@@ -80,10 +80,28 @@ spec:
           securityContext:
             runAsUser: {{ .Values.securityContext.runAsUser }}
           {{- end }}
+          {{- with .Values.plugins.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: sonarqube-props
               mountPath: /opt/sonarqube/conf
               subPath: sonar.properties
+        {{- if .Values.plugins.install }}
+        - name: install-plugins
+          image: busybox
+          command: [ "sh", "-e", "/tmp/scripts/install_plugins.sh" ]
+          {{- if .Values.securityContext.runAsUser }}
+          securityContext:
+            runAsUser: {{ .Values.securityContext.runAsUser }}
+          {{- end }}
+          volumeMounts:
+            - name: sonarqube-plugins
+              mountPath: /opt/sonarqube/extensions/plugins
+            - name: install-plugins
+              mountPath: /tmp/scripts/
+        {{- end }}
       containers:
         - name: sonarqube
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -119,12 +137,7 @@ spec:
               value: "true"
             - name: SONAR_CLUSTER_KUBERNETES
               value: "true"
-            {{- $initialCluster := list }}
-            {{- range $e, $i := until $replicaCount }}
-            {{- $initialCluster = append $initialCluster (printf "%s-%d.%s.%s.svc.%s:%d" $sonarFullname $i $sonarHeadlessServiceName $releaseNamespace $clusterDomain $peerPort) }}
-            {{- end }}
             - name: SONAR_CLUSTER_HOSTS
-              #value: {{ join "," $initialCluster | quote }}
               value: "{{ $sonarFullname }}.{{ .Release.Namespace }}.svc.{{ $clusterDomain }}"
             - name: SONAR_CLUSTER_NAME
               value: {{ $sonarFullname | quote }}
@@ -140,6 +153,8 @@ spec:
             - name: sonarqube-props
               mountPath: /opt/sonarqube/conf
               subPath: sonar.properties
+            - name: sonarqube-plugins
+              mountPath: /opt/sonarqube/extensions/plugins
           {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -156,10 +171,16 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
       volumes:
-        - name: empty-dir
-          emptyDir: { }
         - name: sonarqube-props
           emptyDir: { }
+        - name: sonarqube-plugins
+          emptyDir: { }
+        - name: install-plugins
+          configMap:
+            name: {{ include "sonarqube-community-cluster.fullname" . }}-install-plugins
+            items:
+              - key: install_plugins.sh
+                path: install_plugins.sh
       {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
       {{- end }}

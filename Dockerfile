@@ -21,7 +21,7 @@ RUN wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-${SON
 
 # add jars
 #COPY extensions/plugins/* /opt/sonarqube/extensions/plugins
-COPY sonarqube-community-cluster-plugin/target/*.jar /opt/sonarqube/extensions/plugins
+COPY sonarqube-community-cluster-plugin/target/*.jar /opt/sonarqube/lib/extensions
 
 RUN chown -R 1000:1000 /opt/sonarqube
 
