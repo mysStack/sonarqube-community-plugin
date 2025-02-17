@@ -17,7 +17,6 @@
 package io.github.dumasd.sonar.plugin;
 
 import io.github.dumasd.sonar.plugin.classloader.ProviderType;
-import io.github.dumasd.sonar.plugin.configuration.KubernetesConfiguration;
 import org.sonar.api.Plugin;
 import org.sonar.api.SonarQubeSide;
 
@@ -27,26 +26,26 @@ import org.sonar.api.SonarQubeSide;
  */
 public class CommunityClusterPluginBootstrap implements Plugin {
 
-    @Override
-    public void define(Context context) {
-        if (SonarQubeSide.COMPUTE_ENGINE == context.getRuntime().getSonarQubeSide()) {
-            try {
-                ClassLoader classLoader = ProviderType.REFLECTIVE.createFactory(context).createClassLoader(getClass());
-                Class<?> targetClass = classLoader.loadClass(getClass().getName().replace("Bootstrap", ""));
+  @Override
+  public void define(Context context) {
+    SonarQubeSide side = context.getRuntime().getSonarQubeSide();
+    try {
+      if (side == SonarQubeSide.COMPUTE_ENGINE || side == SonarQubeSide.SERVER) {
+        ClassLoader classLoader =
+            ProviderType.REFLECTIVE.createFactory(context).createClassLoader(getClass());
+        Class<?> targetClass = classLoader.loadClass(getClass().getName().replace("Bootstrap", ""));
 
-                Object instance = targetClass.getDeclaredConstructor().newInstance();
-                if (!(instance instanceof Plugin)) {
-                    throw new IllegalStateException(
-                            String.format(
-                                    "Expected loaded class to be instance of '%s' but was '%s'",
-                                    Plugin.class.getName(), instance.getClass().getName()));
-                }
-                ((Plugin) instance).define(context);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Can't initialize class", e);
-            }
-        } else if (SonarQubeSide.SERVER == context.getRuntime().getSonarQubeSide()) {
-            context.addExtensions(KubernetesConfiguration.definitions());
+        Object instance = targetClass.getDeclaredConstructor().newInstance();
+        if (!(instance instanceof Plugin)) {
+          throw new IllegalStateException(
+              String.format(
+                  "Expected loaded class to be instance of '%s' but was '%s'",
+                  Plugin.class.getName(), instance.getClass().getName()));
         }
+        ((Plugin) instance).define(context);
+      }
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("Can't initialize class", e);
     }
+  }
 }

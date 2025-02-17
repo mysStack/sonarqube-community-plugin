@@ -49,13 +49,42 @@ spec:
       {{- end }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
       serviceAccountName: {{ include "sonarqube-community-cluster.serviceAccountName" . | quote }}
+      {{- $replicaCount := int .Values.replicaCount }}
+      {{- $releaseNamespace := .Release.Namespace }}
+      {{- $clusterDomain := .Values.clusterDomain }}
+      {{- $peerPort := int .Values.containerPorts.peer }}
+      {{- $sonarFullname := include "sonarqube-community-cluster.fullname" . }}
+      {{- $sonarHeadlessServiceName := (printf "%s-headless" (include "sonarqube-community-cluster.fullname" .) | trunc 63 | trimSuffix "-") }}
+      initContainers:
+        - name: init-properties
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              #!/bin/sh
+              mkdir -p /opt/sonarqube/conf
+              echo "sonar.cluster.node.name=${MY_POD_NAME}" > /opt/sonarqube/conf/sonar.properties
+              echo "sonar.cluster.node.host=${MY_POD_IP}" >> /opt/sonarqube/conf/sonar.properties
+              cat /opt/sonarqube/conf/sonar.properties
+          env:
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name  # 获取 Pod 的名称
+          {{- if .Values.securityContext.runAsUser }}
+          securityContext:
+            runAsUser: {{ .Values.securityContext.runAsUser }}
+          {{- end }}
+          volumeMounts:
+            - name: sonarqube-props
+              mountPath: /opt/sonarqube/conf
+              subPath: sonar.properties
       containers:
-        {{- $replicaCount := int .Values.replicaCount }}
-        {{- $releaseNamespace := .Release.Namespace }}
-        {{- $clusterDomain := .Values.clusterDomain }}
-        {{- $peerPort := int .Values.containerPorts.peer }}
-        {{- $sonarFullname := include "sonarqube-community-cluster.fullname" . }}
-        {{- $sonarHeadlessServiceName := (printf "%s-headless" (include "sonarqube-community-cluster.fullname" .) | trunc 63 | trimSuffix "-") }}
         - name: sonarqube
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -63,9 +92,19 @@ spec:
             - name: web
               containerPort: {{ .Values.containerPorts.web }}
               protocol: TCP
+            - name: wpeer
+              containerPort: {{ .Values.containerPorts.wpeer }}
+              protocol: TCP
+            - name: cpeer
+              containerPort: {{ .Values.containerPorts.cpeer }}
+              protocol: TCP
             - name: peer
               containerPort: {{ .Values.containerPorts.peer }}
               protocol: TCP
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           envFrom:
             {{- if .Values.extraEnvVarsCM }}
             - configMapRef:
@@ -76,30 +115,21 @@ spec:
                 name: {{ .Values.extraEnvVarsSecret }}
             {{- end }}
           env:
-            - name: MY_POD_IP
-              valueFrom:
-                fieldRef:
-                  fieldPath: status.podIP
-            - name: MY_POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
             - name: SONAR_CLUSTER_ENABLED
+              value: "true"
+            - name: SONAR_CLUSTER_KUBERNETES
               value: "true"
             {{- $initialCluster := list }}
             {{- range $e, $i := until $replicaCount }}
             {{- $initialCluster = append $initialCluster (printf "%s-%d.%s.%s.svc.%s:%d" $sonarFullname $i $sonarHeadlessServiceName $releaseNamespace $clusterDomain $peerPort) }}
             {{- end }}
             - name: SONAR_CLUSTER_HOSTS
-              value: {{ join "," $initialCluster | quote }}
+              #value: {{ join "," $initialCluster | quote }}
+              value: "{{ $sonarFullname }}.{{ .Release.Namespace }}.svc.{{ $clusterDomain }}"
             - name: SONAR_CLUSTER_NAME
               value: {{ $sonarFullname | quote }}
-            - name: SONAR_CLUSTER_NODE_NAME
-              value: "$(MY_POD_NAME)"
             - name: SONAR_CLUSTER_NODE_TYPE
               value: "application"
-            - name: SONAR_CLUSTER_NODE_HOST
-              value: "$(MY_POD_NAME).{{ $sonarHeadlessServiceName }}.{{ .Release.Namespace }}.svc.{{ $clusterDomain }}:{{ .Values.containerPorts.peer }}"
             - name: SONAR_CLUSTER_NODE_HOST_PORT
               value: {{ .Values.containerPorts.peer | quote }}
             - name: SONAR_WEB_PORT
@@ -107,6 +137,9 @@ spec:
           volumeMounts:
             - name: sonarqube-storage
               mountPath: /opt/sonarqube/data
+            - name: sonarqube-props
+              mountPath: /opt/sonarqube/conf
+              subPath: sonar.properties
           {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -124,6 +157,8 @@ spec:
           {{- end }}
       volumes:
         - name: empty-dir
+          emptyDir: { }
+        - name: sonarqube-props
           emptyDir: { }
       {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

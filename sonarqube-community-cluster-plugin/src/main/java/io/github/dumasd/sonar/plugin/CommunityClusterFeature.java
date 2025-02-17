@@ -16,9 +16,13 @@
  */
 package io.github.dumasd.sonar.plugin;
 
+import org.sonar.api.server.ServerSide;
 import org.sonar.core.extension.PlatformLevel;
 import org.sonar.server.platform.ClusterFeature;
+import org.springframework.context.annotation.Primary;
 
+@Primary
+@ServerSide
 @PlatformLevel(1)
 public class CommunityClusterFeature implements ClusterFeature {
     @Override

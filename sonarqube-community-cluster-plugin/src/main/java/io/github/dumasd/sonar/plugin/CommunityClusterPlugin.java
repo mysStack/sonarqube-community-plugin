@@ -21,7 +21,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonar.api.Plugin;
 import org.sonar.api.SonarQubeSide;
-import org.sonar.core.extension.CoreExtension;
 import org.sonar.core.extension.PlatformLevel;
 
 /**
@@ -29,33 +28,21 @@ import org.sonar.core.extension.PlatformLevel;
  * @since 2025-02-12
  */
 @PlatformLevel(value = 1)
-public class CommunityClusterPlugin implements Plugin, CoreExtension {
+public class CommunityClusterPlugin implements Plugin {
 
-    private static final Logger LOG = LoggerFactory.getLogger(CommunityClusterPlugin.class);
+  private static final Logger LOG = LoggerFactory.getLogger(CommunityClusterPlugin.class);
 
-    @Override
-    public void define(Plugin.Context context) {
-        LOG.info("Define plugin");
-//        if (SonarQubeSide.COMPUTE_ENGINE == context.getRuntime().getSonarQubeSide()) {
-//            CommunityWorkerCountProvider communityWorkerCountProvider = new CommunityWorkerCountProvider(context.getBootConfiguration());
-//            context.addExtension(communityWorkerCountProvider);
-//        }
+  @Override
+  public void define(Plugin.Context context) {
+    SonarQubeSide side = context.getRuntime().getSonarQubeSide();
+    LOG.info("Define CommunityClusterPlugin, side: {}", side);
+
+    if (SonarQubeSide.SERVER == side) {
+      context.addExtension(new CommunityClusterFeature());
     }
 
-    @Override
-    public String getName() {
-        return "Community Kubernetes Plugin";
+    if (SonarQubeSide.COMPUTE_ENGINE == side || SonarQubeSide.SERVER == side) {
+      context.addExtension(new CommunityWorkerCountProvider(context.getBootConfiguration()));
     }
-
-    @Override
-    public void load(CoreExtension.Context context) {
-        LOG.info("Load core extension");
-        if (context.getRuntime().getSonarQubeSide() == SonarQubeSide.SERVER) {
-            context.addExtension(new CommunityClusterFeature());
-        } else if (context.getRuntime().getSonarQubeSide() == SonarQubeSide.COMPUTE_ENGINE) {
-            CommunityWorkerCountProvider communityWorkerCountProvider = new CommunityWorkerCountProvider(context.getBootConfiguration());
-            context.addExtension(communityWorkerCountProvider);
-        }
-    }
-
+  }
 }

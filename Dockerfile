@@ -17,12 +17,18 @@ RUN wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-${SON
     unzip sonarqube-*.zip && \
     mkdir sonarqube && \
     mv sonarqube-*/* sonarqube && \
-    rm -rf sonarqube/jres && \
     rm -rf sonarqube-*.zip
 
 # add jars
 #COPY extensions/plugins/* /opt/sonarqube/extensions/plugins
-COPY sonarqube-community-cluster-plugin/target/*.jar /opt/sonarqube/lib
+COPY sonarqube-community-cluster-plugin/target/*.jar /opt/sonarqube/extensions/plugins
+
+RUN chown -R 1000:1000 /opt/sonarqube
+
+USER 1000
+RUN chmod -R 754 /opt/sonarqube && \
+    rm -rf /opt/sonarqube/jres
+
 
 # 启动 sonar
-ENTRYPOINT ["/opt/sonarqube/bin/linux-x86-64/sonar.sh", "start"]
+ENTRYPOINT ["/opt/sonarqube/bin/linux-x86-64/sonar.sh", "console"]

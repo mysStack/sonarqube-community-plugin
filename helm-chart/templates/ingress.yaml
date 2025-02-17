@@ -37,7 +37,7 @@ spec:
               service:
                 name: {{ include "sonarqube-community-cluster.fullname" $ }}
                 port:
-                  number: {{ $.Values.service.port }}
+                  number: {{ $.Values.containerPorts.web }}
           {{- end }}
     {{- end }}
 {{- end }}

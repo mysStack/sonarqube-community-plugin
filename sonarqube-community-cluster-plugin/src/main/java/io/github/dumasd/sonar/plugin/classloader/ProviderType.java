@@ -22,38 +22,35 @@ import org.sonar.api.Plugin;
 import org.sonar.api.rules.ActiveRule;
 
 public enum ProviderType {
-    CLASS_REFERENCE {
-        @Override
-        public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
-            return new ClassReferenceElevatedClassLoaderFactory(context.getBootConfiguration()
-                    .get(ElevatedClassLoaderFactoryProvider.class
-                            .getName() + ".targetType").orElse(ActiveRule.class.getName()));
-        }
-    },
-
-    REFLECTIVE {
-        @Override
-        public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
-            return new ReflectiveElevatedClassLoaderFactory();
-        }
-    },
-
-
-    SYSTEM {
-        @Override
-        public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
-            return new SystemElevatedClassLoaderFactory();
-        }
-    },
-    ;
-
-
-    public abstract ElevatedClassLoaderFactory createFactory(Plugin.Context context);
-
-    /*package*/
-    static ProviderType fromName(String name) {
-        return Arrays.stream(values()).filter(v -> v.name().equals(name)).findFirst().orElseThrow(
-                () -> new IllegalStateException(String.format("No provider with type '%s' could be found", name)));
+  CLASS_REFERENCE {
+    @Override
+    public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
+      return new ClassReferenceElevatedClassLoaderFactory(
+          context
+              .getBootConfiguration()
+              .get(ElevatedClassLoaderFactoryProvider.class.getName() + ".targetType")
+              .orElse(ActiveRule.class.getName()));
     }
+  },
 
+  REFLECTIVE {
+    @Override
+    public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
+      return new ReflectiveElevatedClassLoaderFactory();
+    }
+  },
+  ;
+
+  public abstract ElevatedClassLoaderFactory createFactory(Plugin.Context context);
+
+  /*package*/
+  static ProviderType fromName(String name) {
+    return Arrays.stream(values())
+        .filter(v -> v.name().equals(name))
+        .findFirst()
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    String.format("No provider with type '%s' could be found", name)));
+  }
 }

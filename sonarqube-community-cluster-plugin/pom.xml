@@ -52,4 +52,34 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Premain-Class>io.github.dumasd.sonar.plugin.CommunityClusterAgent</Premain-Class>
+                            <Can-Redefine-Classes>true</Can-Redefine-Classes>
+                            <Can-Retransform-Classes>true</Can-Retransform-Classes>
+                            <Plugin-Description>Community Cluster for SonarQube</Plugin-Description>
+                            <Plugin-Homepage>https://github.com/dumasd/sonarqube-community-plugin</Plugin-Homepage>
+                            <Plugin-License>GNU LGPL 3</Plugin-License>
+                            <Plugin-Version>${project.version}</Plugin-Version>
+                            <Plugin-Organization>Dumasd</Plugin-Organization>
+                            <Plugin-OrganizationUrl>https://github.com/dumasd</Plugin-OrganizationUrl>
+                            <Sonar-Version>11.1.0.2693</Sonar-Version>
+                            <Plugin-IssueTrackerUrl>https://github.com/dumasd/sonarqube-community-plugin/issues
+                            </Plugin-IssueTrackerUrl>
+                            <Plugin-Key>sonarqubecommunityclusterplugin</Plugin-Key>
+                            <Plugin-Class>io.github.dumasd.sonar.plugin.CommunityClusterPluginBootstrap</Plugin-Class>
+                            <Plugin-Name>SonarQube Community Cluster</Plugin-Name>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>

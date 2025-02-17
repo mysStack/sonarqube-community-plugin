@@ -18,10 +18,12 @@ package io.github.dumasd.sonar.plugin.ce;
 
 import org.sonar.api.ce.ComputeEngineSide;
 import org.sonar.api.config.Configuration;
+import org.sonar.api.server.ServerSide;
 import org.sonar.ce.configuration.WorkerCountProvider;
 import org.springframework.context.annotation.Primary;
 
 @Primary
+@ServerSide
 @ComputeEngineSide
 public class CommunityWorkerCountProvider implements WorkerCountProvider {
 

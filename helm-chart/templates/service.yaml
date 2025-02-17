@@ -11,6 +11,18 @@ spec:
       targetPort: web
       protocol: TCP
       name: http
+    - port: {{ .Values.containerPorts.wpeer }}
+      targetPort: wpeer
+      protocol: TCP
+      name: wpeer
+    - port: {{ .Values.containerPorts.cpeer }}
+      targetPort: cpeer
+      protocol: TCP
+      name: cpeer
+    - port: {{ .Values.containerPorts.peer }}
+      targetPort: peer
+      protocol: TCP
+      name: peer
   selector:
     app.kubernetes.io/name: {{ include "sonarqube-community-cluster.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
