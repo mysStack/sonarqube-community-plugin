@@ -19,12 +19,10 @@ package io.github.dumasd.sonar.plugin;
 
 import io.github.dumasd.sonar.plugin.bean.BeansConfiguration;
 import io.github.dumasd.sonar.plugin.bean.Person;
-import org.junit.jupiter.api.Test;
-import org.sonar.core.platform.SpringComponentContainer;
-
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
+import org.junit.jupiter.api.Test;
+import org.sonar.core.platform.SpringComponentContainer;
 
 class SpringComponentContainerTest {
 

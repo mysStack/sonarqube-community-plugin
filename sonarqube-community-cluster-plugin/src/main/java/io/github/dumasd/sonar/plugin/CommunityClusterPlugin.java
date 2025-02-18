@@ -16,7 +16,6 @@
  */
 package io.github.dumasd.sonar.plugin;
 
-import io.github.dumasd.sonar.plugin.ce.CommunityWorkerCountProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonar.api.Plugin;
@@ -39,10 +38,6 @@ public class CommunityClusterPlugin implements Plugin {
 
     if (SonarQubeSide.SERVER == side) {
       context.addExtension(new CommunityClusterFeature());
-    }
-
-    if (SonarQubeSide.COMPUTE_ENGINE == side || SonarQubeSide.SERVER == side) {
-      context.addExtension(new CommunityWorkerCountProvider(context.getBootConfiguration()));
     }
   }
 }

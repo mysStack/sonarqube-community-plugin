@@ -16,9 +16,8 @@
  */
 package io.github.dumasd.sonar.plugin.utils;
 
-import org.sonar.api.config.Configuration;
-
 import java.util.Optional;
+import org.sonar.api.config.Configuration;
 
 public final class ConfigurationUtils {
 

@@ -17,7 +17,6 @@
 package io.github.dumasd.sonar.plugin.classloader;
 
 import java.util.Arrays;
-
 import org.sonar.api.Plugin;
 import org.sonar.api.rules.ActiveRule;
 
@@ -41,8 +40,6 @@ public enum ProviderType {
   },
   ;
 
-  public abstract ElevatedClassLoaderFactory createFactory(Plugin.Context context);
-
   /*package*/
   static ProviderType fromName(String name) {
     return Arrays.stream(values())
@@ -53,4 +50,6 @@ public enum ProviderType {
                 new IllegalStateException(
                     String.format("No provider with type '%s' could be found", name)));
   }
+
+  public abstract ElevatedClassLoaderFactory createFactory(Plugin.Context context);
 }

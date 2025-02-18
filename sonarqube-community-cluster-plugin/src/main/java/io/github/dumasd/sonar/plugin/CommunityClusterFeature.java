@@ -25,8 +25,8 @@ import org.springframework.context.annotation.Primary;
 @ServerSide
 @PlatformLevel(1)
 public class CommunityClusterFeature implements ClusterFeature {
-    @Override
-    public boolean isEnabled() {
-        return true;
-    }
+  @Override
+  public boolean isEnabled() {
+    return true;
+  }
 }

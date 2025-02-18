@@ -140,7 +140,6 @@ plugins:
   # Set to true to not validate the server's certificate to download plugin
   noCheckCertificate: false
 
-
 # Extra env vars from a CM
 extraEnvVarsCM: ""
 

@@ -16,15 +16,12 @@
  */
 package io.github.dumasd.sonar.plugin.bean;
 
-
 import org.springframework.context.annotation.Bean;
 
 public class BeansConfiguration {
 
-
-    @Bean("person")
-    public Person person() {
-        return new Person("July", 10);
-    }
-
+  @Bean("person")
+  public Person person() {
+    return new Person("July", 10);
+  }
 }

@@ -18,21 +18,20 @@ package io.github.dumasd.sonar.plugin.bean;
 
 public class Person {
 
-    private String name;
+  private String name;
 
-    private int age;
+  private int age;
 
+  public Person(String name, int age) {
+    this.name = name;
+    this.age = age;
+  }
 
-    public Person(String name, int age) {
-        this.name = name;
-        this.age = age;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public String getName() {
-        return name;
-    }
-
-    public int getAge() {
-        return age;
-    }
+  public int getAge() {
+    return age;
+  }
 }

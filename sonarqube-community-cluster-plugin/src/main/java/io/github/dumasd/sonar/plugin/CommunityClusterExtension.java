@@ -16,6 +16,8 @@
  */
 package io.github.dumasd.sonar.plugin;
 
+import io.github.dumasd.sonar.plugin.ce.CommunityWorkerCountProvider;
+import io.github.dumasd.sonar.plugin.ce.SetWorkerCountAction;
 import io.github.dumasd.sonar.plugin.cluster.ComputeEngineAbstractHazelcastMember;
 import io.github.dumasd.sonar.plugin.cluster.WebServerAbstractHazelcastMember;
 import org.slf4j.Logger;
@@ -44,9 +46,13 @@ public class CommunityClusterExtension implements CoreExtension {
     }
     LOG.info("Load CommunityClusterExtension, side: {}", side);
     if (SonarQubeSide.COMPUTE_ENGINE == side) {
-      context.addExtension(ComputeEngineAbstractHazelcastMember.class);
+      context.addExtensions(
+          ComputeEngineAbstractHazelcastMember.class, CommunityWorkerCountProvider.class);
     } else {
-      context.addExtension(WebServerAbstractHazelcastMember.class);
+      context.addExtensions(
+          WebServerAbstractHazelcastMember.class,
+          CommunityWorkerCountProvider.class,
+          SetWorkerCountAction.class);
     }
   }
 }

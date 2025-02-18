@@ -23,31 +23,31 @@ import org.sonar.api.Plugin;
  * @since 2025-02-12
  */
 public final class DefaultElevatedClassLoaderFactoryProvider
-        implements ElevatedClassLoaderFactoryProvider {
+    implements ElevatedClassLoaderFactoryProvider {
 
-    private static final DefaultElevatedClassLoaderFactoryProvider INSTANCE =
-            new DefaultElevatedClassLoaderFactoryProvider();
+  private static final DefaultElevatedClassLoaderFactoryProvider INSTANCE =
+      new DefaultElevatedClassLoaderFactoryProvider();
 
-    private DefaultElevatedClassLoaderFactoryProvider() {
-        super();
-    }
+  private DefaultElevatedClassLoaderFactoryProvider() {
+    super();
+  }
 
-    @Override
-    public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
-        return ProviderType.fromName(
-                        context
-                                .getBootConfiguration()
-                                .get(ElevatedClassLoaderFactoryProvider.class.getName() + ".providerType")
-                                .orElse(ProviderType.CLASS_REFERENCE.name()))
-                .createFactory(context);
-    }
+  public static DefaultElevatedClassLoaderFactoryProvider getInstance() {
+    return INSTANCE;
+  }
 
-    @Override
-    public ElevatedClassLoaderFactory createFactory(String classRef) {
-        return new ClassReferenceElevatedClassLoaderFactory(classRef);
-    }
+  @Override
+  public ElevatedClassLoaderFactory createFactory(Plugin.Context context) {
+    return ProviderType.fromName(
+            context
+                .getBootConfiguration()
+                .get(ElevatedClassLoaderFactoryProvider.class.getName() + ".providerType")
+                .orElse(ProviderType.CLASS_REFERENCE.name()))
+        .createFactory(context);
+  }
 
-    public static DefaultElevatedClassLoaderFactoryProvider getInstance() {
-        return INSTANCE;
-    }
+  @Override
+  public ElevatedClassLoaderFactory createFactory(String classRef) {
+    return new ClassReferenceElevatedClassLoaderFactory(classRef);
+  }
 }

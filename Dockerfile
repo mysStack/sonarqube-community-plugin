@@ -26,8 +26,7 @@ COPY sonarqube-community-cluster-plugin/target/*.jar /opt/sonarqube/lib/extensio
 RUN chown -R 1000:1000 /opt/sonarqube
 
 USER 1000
-RUN chmod -R 754 /opt/sonarqube && \
-    rm -rf /opt/sonarqube/jres
+RUN chmod -R 754 /opt/sonarqube
 
 
 # 启动 sonar

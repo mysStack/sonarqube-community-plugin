@@ -19,7 +19,7 @@ package io.github.dumasd.sonar.plugin.classloader;
 import org.sonar.api.Plugin;
 
 public interface ElevatedClassLoaderFactoryProvider {
-    ElevatedClassLoaderFactory createFactory(Plugin.Context context);
+  ElevatedClassLoaderFactory createFactory(Plugin.Context context);
 
-    ElevatedClassLoaderFactory createFactory(String classRef);
+  ElevatedClassLoaderFactory createFactory(String classRef);
 }

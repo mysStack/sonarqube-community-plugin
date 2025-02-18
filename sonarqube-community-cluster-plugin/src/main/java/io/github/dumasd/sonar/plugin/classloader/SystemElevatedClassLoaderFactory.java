@@ -19,8 +19,8 @@ package io.github.dumasd.sonar.plugin.classloader;
 import org.sonar.api.Plugin;
 
 class SystemElevatedClassLoaderFactory implements ElevatedClassLoaderFactory {
-    @Override
-    public ClassLoader createClassLoader(Class<? extends Plugin> pluginClass) {
-        return ClassLoader.getSystemClassLoader();
-    }
+  @Override
+  public ClassLoader createClassLoader(Class<? extends Plugin> pluginClass) {
+    return ClassLoader.getSystemClassLoader();
+  }
 }

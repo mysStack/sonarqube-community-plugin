@@ -16,10 +16,12 @@
  */
 package io.github.dumasd.sonar.plugin.ce;
 
+import io.github.dumasd.sonar.plugin.utils.CommunityClusterConstants;
 import org.sonar.api.ce.ComputeEngineSide;
-import org.sonar.api.config.Configuration;
 import org.sonar.api.server.ServerSide;
 import org.sonar.ce.configuration.WorkerCountProvider;
+import org.sonar.db.DbClient;
+import org.sonar.db.property.PropertyDto;
 import org.springframework.context.annotation.Primary;
 
 @Primary
@@ -27,14 +29,21 @@ import org.springframework.context.annotation.Primary;
 @ComputeEngineSide
 public class CommunityWorkerCountProvider implements WorkerCountProvider {
 
-    private final Configuration configuration;
+  private final DbClient dbClient;
 
-    public CommunityWorkerCountProvider(Configuration configuration) {
-        this.configuration = configuration;
-    }
+  public CommunityWorkerCountProvider(DbClient dbClient) {
+    this.dbClient = dbClient;
+  }
 
-    @Override
-    public int get() {
-        return configuration.getInt("sonar.ce.workerCount").orElse(2);
+  @Override
+  public int get() {
+    PropertyDto property =
+        dbClient
+            .propertiesDao()
+            .selectGlobalProperty(CommunityClusterConstants.SONAR_CE_WORKER_COUNT);
+    if (property == null || property.getValue() == null) {
+      return 2;
     }
+    return Integer.parseInt(property.getValue());
+  }
 }
