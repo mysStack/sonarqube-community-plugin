@@ -40,6 +40,7 @@ public class SetWorkerCountAction implements CeWsAction {
   @Override
   public void define(WebService.NewController controller) {
     WebService.NewAction action = controller.createAction(ACTION_WORKER_COUNT).setHandler(this);
+    action.setPost(true);
     action.createParam(PARAM_COUNT).setRequired(true);
   }
 
