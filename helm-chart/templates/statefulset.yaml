@@ -66,6 +66,7 @@ spec:
               mkdir -p /opt/sonarqube/conf
               echo "sonar.cluster.node.name=${MY_POD_NAME}" > /opt/sonarqube/conf/sonar.properties
               echo "sonar.cluster.node.host=${MY_POD_IP}" >> /opt/sonarqube/conf/sonar.properties
+              echo "sonar.ce.parallelProjectTasks=true" >> /opt/sonarqube/conf/sonar.properties
               cat /opt/sonarqube/conf/sonar.properties
           env:
             - name: MY_POD_IP
