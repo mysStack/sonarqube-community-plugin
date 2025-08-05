@@ -18,6 +18,6 @@ export IMAGE_REPO=repo.local
 Before deploy sonarqube community cluster, you must prepare the `elasticsearch` and `database` cluster.
 
 ```shell
-cd helm-chart
 
+helm upgrade -i -n monitoring sonarqube ./helm-chart -f helm-cluster-values.yaml
 ```

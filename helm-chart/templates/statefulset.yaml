@@ -103,6 +103,9 @@ spec:
             - name: install-plugins
               mountPath: /tmp/scripts/
         {{- end }}
+        {{- if and (hasKey .Values "extraInitContainers") (not (empty .Values.extraInitContainers)) }}
+          {{- toYaml .Values.extraInitContainers | nindent 8 }}
+        {{- end }}
       containers:
         - name: sonarqube
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

@@ -98,6 +98,22 @@ readinessProbe:
   tcpSocket:
     port: web
 
+
+extraInitContainers: []
+#  - name: download-webapp
+#    image: busybox:1.37
+#    volumeMounts:
+#      - name: webapp
+#        mountPath: /web
+#    command:
+#      - sh
+#      - -c
+#      - wget -O /tmp/sonarqube-webapp.zip https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/${version}/sonarqube-webapp.zip &&
+#        unzip -o /tmp/sonarqube-webapp.zip -d /web &&
+#        chmod -R 755 /web &&
+#        chown -R 1000:0 /web &&
+#        rm -f /tmp/sonarqube-webapp.zip
+
 # Additional volumes on the output Deployment definition.
 extraVolumes: [ ]
 # - name: foo
