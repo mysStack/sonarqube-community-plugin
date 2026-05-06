@@ -42,18 +42,20 @@ podLabels: { }
 podSecurityContext: { }
 # fsGroup: 2000
 
-securityContext: { }
-# capabilities:
-#   drop:
-#   - ALL
-# readOnlyRootFilesystem: true
-# runAsNonRoot: true
-# runAsUser: 1000
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: false
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop: [ "ALL" ]
 
 containerPorts:
   web: 9000
-  wpeer: 9001
-  cpeer: 9002
+  wpeer: 3000
+  cpeer: 3002
   peer: 9003
 
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
@@ -77,6 +79,47 @@ ingress:
   #  - secretName: chart-example-tls
   #    hosts:
   #      - chart-example.local
+
+# This block is for setting up the Gateway API (recommended for Kubernetes 1.24+)
+# More information: https://gateway-api.sigs.k8s.io/
+gateway:
+  enabled: false
+  # Skip API version check (useful for CI/CD or when CRDs are not available during templating)
+  skipAPIVersionCheck: false
+  # Annotations to add to the HTTPRoute
+  annotations: { }
+  # Labels to add to the HTTPRoute
+  labels: { }
+  # Parent gateway references
+  # Example:
+  # parentRefs:
+  #   - name: my-gateway
+  #     namespace: default
+  #     sectionName: https
+  parentRefs: [ ]
+  # Hostnames that this HTTPRoute should match
+  # Example:
+  # hostnames:
+  #   - sonar.example.com
+  hostnames: [ ]
+  # Routing rules
+  # Example:
+  # rules:
+  #   - matches:
+  #       - path:
+  #           type: PathPrefix
+  #           value: /
+  #     backendRefs:
+  #       - name: sonarqube
+  #         port: 9000
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: sonarqube
+          port: 9000
 
 resources: { }
 # We usually recommend not to specify default resources and to leave this as a conscious
@@ -136,8 +179,8 @@ affinity: { }
 # persistence
 persistence:
   enabled: false
-  annotations: [ ]
-  labels: [ ]
+  annotations: { }
+  labels: { }
   accessModes: [ "ReadWriteOnce" ]
   storageClass: "standard"
   size: 10Gi

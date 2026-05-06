@@ -1,0 +1,115 @@
+replicaCount: 2
+
+clusterDomain: cluster.local
+
+image:
+  repository: docker-bk.agileforge.tech/devops/sonarqube
+  tag: "25.7.0.110598"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: "nexus-bk"
+
+nameOverride: "sonarqube"
+fullnameOverride: "sonarqube"
+
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: false
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop: ["ALL"]
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    kubernetes.io/ingress.class: nginx
+    ingress.kubernetes.io/proxy-body-size: "0"
+  hosts:
+    - host: sonar.agileforge.tech
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls:
+    - secretName: sonar-agileforge-tech-tls
+      hosts:
+        - sonar.agileforge.tech
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 4000Mi
+  requests:
+    cpu: 1600m
+    memory: 2000Mi
+
+livenessProbe:
+  tcpSocket:
+    port: web
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+readinessProbe:
+  tcpSocket:
+    port: web
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 5
+
+extraInitContainers:
+  - name: download-webapp
+    image: busybox:1.37
+    volumeMounts:
+      - name: webapp
+        mountPath: /web
+    command:
+      - sh
+      - -c
+      - wget -O /tmp/sonarqube-webapp.zip https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/25.7.0/sonarqube-webapp.zip &&
+        unzip -o /tmp/sonarqube-webapp.zip -d /web &&
+        chmod -R 755 /web &&
+        chown -R 1000:0 /web &&
+        rm -f /tmp/sonarqube-webapp.zip
+
+# Additional volumes on the output Deployment definition.
+extraVolumes:
+  - name: es-tls
+    secret:
+      secretName: es-tls
+  - name: webapp
+    emptyDir: {}
+
+# Additional volumeMounts on the output Deployment definition.
+extraVolumeMounts:
+  - name: es-tls
+    mountPath: "/opt/sonarqube/es-tls"
+    subPath: "es-tls.jks"
+    readOnly: true
+  - name: webapp
+    mountPath: /opt/sonarqube/web
+
+# persistence
+persistence:
+  enabled: true
+  accessModes: ["ReadWriteOnce"]
+  storageClass: "efs-1000"
+  size: 20Gi
+
+plugins:
+  install:
+    - https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/25.7.0/sonarqube-community-branch-plugin-25.7.0.jar
+    - https://github.com/Mbd06b/sonar-auth-oidc/releases/download/3.0.0_dev/sonar-auth-oidc-plugin-3.0.0-SNAPSHOT.jar
+    - https://github.com/dumasd/sonar-gtt-java-rules/releases/download/1.0.0-SNAPSHOT/sonar-gtt-java-rules-1.0.0-SNAPSHOT.jar
+  noCheckCertificate: true
+
+# Extra env vars from a Secret
+extraEnvVarsSecret: "sonar-config"

@@ -12,7 +12,7 @@ mvn clean package
 #export IMAGE_REPO_PROTOCOL=https
 #export IMAGE_REPO=repo.local
 
-export SONAR_VERSION=25.2.0.102705
+export SONAR_VERSION=26.4.0.121862
 
 # build image
 docker login -u ${IMAGE_REPO_USERNAME} -p ${IMAGE_REPO_PASSWORD} ${IMAGE_REPO_PROTOCOL}://${IMAGE_REPO}

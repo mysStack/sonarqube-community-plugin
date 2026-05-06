@@ -3,7 +3,7 @@ LABEL maintainer="wukai213@gmail.com"
 
 # install Java
 # install essential tools
-ARG JDK_VERSION=17
+ARG JDK_VERSION=21
 RUN apt-get update && \
     apt-get dist-upgrade -y && \
     apt-get install -y --no-install-recommends wget zip unzip && \

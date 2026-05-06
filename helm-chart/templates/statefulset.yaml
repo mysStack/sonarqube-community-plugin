@@ -189,7 +189,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
   {{- if not .Values.persistence.enabled }}
-        - name: data
+        - name: sonarqube-storage
           emptyDir: { }
   {{- else }}
   volumeClaimTemplates:
