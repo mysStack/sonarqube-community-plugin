@@ -1,5 +1,9 @@
 # SonarQube Community Plugin
 
+## Single-instance CE workers for SonarQube Community 26.1
+
+See the [standalone worker extension](sonarqube-community-worker-plugin/README.md) for build, configuration and rollback. Its build runs locally with JDK 21. The image and Helm instructions below apply only to the original cluster plugin.
+
 ## Build Image
 
 ```shell
