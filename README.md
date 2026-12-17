@@ -4,17 +4,14 @@
 
 插件通过 Java Agent 加载。Web 和 CE 进程使用同一份 JAR，无需替换前端或安装分支插件。
 
-## Helm 部署
+## 使用官方 Helm Chart
 
-Kubernetes 单实例请用本仓库的 [charts/sonarqube](charts/sonarqube)，配合 [Worker 示例](charts/worker.yaml) 可直接使用 `plugins.worker`。默认关闭，启用后自动校验 JAR、配置 Web 和 CE，并设置并发数。无须单独执行第 1～3 步。原有的 `helm-chart/` 用于旧集群方案。
+单实例部署直接使用 SonarSource 的 `sonarqube/sonarqube` Chart `2026.1.2`。按需选择一份配置，初始化容器会下载并校验文件，默认启用 2 个 CE Worker。无需另外执行第 1～3 步。
 
-下面的命令只在本地预览，监控 Secret 名和键为示例。已有环境请保留自己的数据库、存储、监控等配置。详见 [Helm 安装与迁移](charts/sonarqube/README.md)。
+- [仅启用 Worker](examples/helm/values-worker.yaml)
+- [同时安装 Worker、分支插件和配套 WebApp](examples/helm/values-worker-branch.yaml)
 
-```bash
-helm template sonar ./charts/sonarqube -f ./charts/worker.yaml \
-  --set monitoringPasscodeSecretName=sonar-monitoring \
-  --set monitoringPasscodeSecretKey=passcode
-```
+[部署与迁移说明](examples/helm/README.md) 包含本地预览、已有 values 的合并方式与回退步骤。官方 Chart 不读取 `plugins.worker`。仓库原有的 `helm-chart/` 属于上游旧集群方案。
 
 ## 1. 获取 JAR
 

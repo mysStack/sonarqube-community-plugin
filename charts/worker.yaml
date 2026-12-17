@@ -1,8 +1,0 @@
-# Overlay for charts/sonarqube. Keep your database and monitoring settings in a separate file.
-plugins:
-  worker:
-    enabled: true
-    version: "26.1.0"
-    count: 2
-    url: "https://gh-proxy.com/https://github.com/mysStack/sonarqube-community-plugin/releases/download/v26.1.0/sonarqube-community-worker-plugin-26.1.0.jar"
-    sha256: "57b6099dfa644b593cb181703afbd02f9017cb7c32546a7304fa758735c66b92"
