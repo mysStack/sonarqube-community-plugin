@@ -6,14 +6,33 @@
 
 ## 1. 获取 JAR
 
-已有对应版本的 JAR 可直接进入第 2 步。自行构建需要 JDK 21、Bash、`sha256sum` 和解压后的 SonarQube Community 26.1.0.118079。将下方路径改为实际的绝对路径，在仓库根目录执行插件子目录中的脚本。
+发布后，在 [Releases](https://github.com/mysStack/sonarqube-community-plugin/releases) 中选择与 SonarQube 版本匹配的 JAR。用 `sha256sum` 和发布说明中的 SHA-256 核对文件后，直接进入第 2 步。
+
+### 本地打包
+
+在仓库根目录使用 GNU Make、JDK 21、Bash 和 `sha256sum`。如已有 SonarQube 发行包，将 `SONARQUBE_HOME` 指向解压目录。
 
 ```bash
 export SONARQUBE_HOME=/opt/sonarqube
-./sonarqube-community-worker-plugin/build.sh
+make package
 ```
 
-构建脚本运行测试并输出 SHA-256。产物位于 `sonarqube-community-worker-plugin/target/sonarqube-community-worker-plugin-26.1.0.118079.jar`。
+也可以直接执行 `make`。未设置 `SONARQUBE_HOME` 时，首次构建会用 `curl` 下载约 867 MiB 的官方发行包，验证 SHA-256 后用 `unzip` 提取编译依赖。后续构建会复用 `target/deps/` 中的依赖。
+
+打包会自动运行测试。成功后生成 `target/sonarqube-community-worker-plugin-26.1.0.118079.jar` 并打印 SHA-256。只需部署这一个文件。单独运行测试用 `make test`，清理构建产物用 `make clean`，已缓存的依赖会保留。
+
+### 版本标签和自动发布
+
+[GitHub Actions](.github/workflows/worker.yml) 在插件、Makefile 或工作流变更推送到分支时自动构建和测试。分支构建的临时产物保留 7 天，不创建 Release。
+
+需要公开发布时，在**包含此工作流的提交**上创建版本标签并推送到 GitHub。以下为格式示例。
+
+| 推送的标签 | 测试通过后的结果 |
+| --- | --- |
+| `v1.0.0` | 创建同名正式 Release，附上 JAR 和校验信息 |
+| `v1.0.0-rc.1` | 创建同名预发布 Release，附上 JAR 和校验信息 |
+
+标签表示插件版本，写入 JAR 清单的 `Implementation-Version`。文件名中的 `26.1.0.118079` 表示兼容的 SonarQube 版本。下载地址中的标签用于区分不同发布。
 
 ## 2. 加载插件
 
