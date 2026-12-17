@@ -4,13 +4,26 @@
 
 插件通过 Java Agent 加载。Web 和 CE 进程使用同一份 JAR，无需替换前端或安装分支插件。
 
-## 官方 Helm Chart 的增量配置
+## 官方 Helm Chart 的 values.yaml
 
-已使用 SonarSource `sonarqube/sonarqube` 的项目，将下面的内容合并到现有 `values.yaml` 即可。已验证 Chart `2026.1.2`、Community `26.1.0.118079` 和 [Worker 26.1.0](https://github.com/mysStack/sonarqube-community-plugin/releases/tag/v26.1.0)。部署后直接看第 4 节验证结果。
+适用 [SonarSource Chart 2026.1.2](https://github.com/SonarSource/helm-chart-sonarqube/blob/sonarqube-2026.1.2-sonarqube-dce-2026.1.2/charts/sonarqube/values.yaml#L416-L431)、Community `26.1.0.118079` 和 [Worker 26.1.0](https://github.com/mysStack/sonarqube-community-plugin/releases/tag/v26.1.0)。在已有的 `values.yaml` 中按下面两部分核对，部署后直接看第 4 节。
 
-保留已有的 `plugins.install`、分支插件及 JVM 参数。Worker 是 Java Agent，需要 Web 和 CE 在启动时加载，请勿将它加入普通插件列表。
+### 1. 保留 plugins.install 中的普通插件
 
-**合并时注意**，Helm 会整段替换列表。已有以下四个键时，将新条目追加到各自的列表中。如果已设置同名的 `JAVAADDITIONALOPTS` 环境变量或对应的 `sonar.*.javaAdditionalOpts`，在原值末尾加一个空格并追加 Worker 参数，避免重复定义。
+官方默认值为 `plugins.install: []`。只安装 Worker 时保持为空。下面以已经使用 Community Branch Plugin 的环境为例，保留原有下载列表、分支插件的 Web 和 CE 参数及配套 WebApp。
+
+```yaml
+plugins:
+  install:
+    - "https://gh-proxy.com/https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/26.1.0/sonarqube-community-branch-plugin-26.1.0.jar"
+  noCheckCertificate: false
+```
+
+**不要用这个示例覆盖已有列表。** 列表非空时，官方安装脚本会先清空 `extensions/plugins` 下的文件，再下载列表中的 JAR。Worker 26.1.0 是 Java Agent，放进此目录会导致 Web 启动报错 `Plugin key is missing from manifest`。
+
+### 2. 追加 Worker 下载、挂载和启动参数
+
+下面的配置将 Worker 单独下载到 `/opt/sonarqube/agents`。已有同名列表时只追加条目。若已配置 Web 或 CE 的 `javaAdditionalOpts`，在原值后追加对应的 `-javaagent`，每个进程只加载一次。
 
 ```yaml
 env:
