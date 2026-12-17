@@ -70,3 +70,13 @@ package: test
 clean:
 	rm -rf "$(WORK)"
 	rm -f target/sonarqube-community-worker-plugin-*.jar
+
+# Optional Helm targets. The plugin release still contains just the JAR.
+.PHONY: helm-test helm-package
+helm-test:
+	helm lint --strict charts/sonarqube --set monitoringPasscodeSecretName=sonar-monitoring --set monitoringPasscodeSecretKey=passcode --set plugins.worker.enabled=true
+	python3 charts/test_worker.py
+
+helm-package: helm-test
+	@mkdir -p target
+	helm package charts/sonarqube --destination target
