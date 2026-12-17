@@ -70,3 +70,13 @@ package: test
 clean:
 	rm -rf "$(WORK)"
 	rm -f target/sonarqube-community-worker-plugin-*.jar
+
+# The optional chart is tested and packaged separately from the JAR release.
+.PHONY: helm-test helm-package
+helm-test:
+	helm lint --strict charts/sonarqube --set monitoringPasscodeSecretName=sonar-monitoring,monitoringPasscodeSecretKey=passcode
+	python3 -B charts/test_sonar_plugins.py -v
+
+helm-package: helm-test
+	@mkdir -p target
+	helm package charts/sonarqube --destination target

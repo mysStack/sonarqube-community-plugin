@@ -4,76 +4,30 @@
 
 插件通过 Java Agent 加载。Web 和 CE 进程使用同一份 JAR，无需替换前端或安装分支插件。
 
-## 官方 Helm Chart 的 values.yaml
+## Helm 部署（推荐）
 
-适用 [SonarSource Chart 2026.1.2](https://github.com/SonarSource/helm-chart-sonarqube/blob/sonarqube-2026.1.2-sonarqube-dce-2026.1.2/charts/sonarqube/values.yaml#L416-L431)、Community `26.1.0.118079` 和 [Worker 26.1.0](https://github.com/mysStack/sonarqube-community-plugin/releases/tag/v26.1.0)。在已有的 `values.yaml` 中按下面两部分核对，部署后直接看第 4 节。
+单实例使用本仓库的 [charts/sonarqube](charts/sonarqube)。该 Chart 基于 SonarSource `2026.1.2`，默认安装 Worker、Community Branch Plugin 及其配套 WebApp，启用 2 个 CE Worker。分支插件可选，单独使用 Worker 时无需替换前端。
 
-### 1. 保留 plugins.install 中的普通插件
+在项目根目录运行以下命令预览部署清单。监控 Secret 名和键为示例。已有环境请先阅读[配置、迁移和回退说明](charts/sonarqube/README.md)。
 
-官方默认值为 `plugins.install: []`。只安装 Worker 时保持为空。下面以已经使用 Community Branch Plugin 的环境为例，保留原有下载列表、分支插件的 Web 和 CE 参数及配套 WebApp。
+```bash
+helm template sonar ./charts/sonarqube \
+  --set monitoringPasscodeSecretName=sonar-monitoring \
+  --set monitoringPasscodeSecretKey=passcode
+```
+
+在 [values.yaml](charts/sonarqube/values.yaml) 中修改 Worker 开关和数量即可。模板会保留 Web 和 CE 的分支插件参数，自动追加 Worker Agent 并生成 `SQ_CE_WORKERS`。
 
 ```yaml
 plugins:
-  install:
-    - "https://gh-proxy.com/https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/26.1.0/sonarqube-community-branch-plugin-26.1.0.jar"
-  noCheckCertificate: false
+  worker:
+    enabled: true
+    count: 2
 ```
 
-**不要用这个示例覆盖已有列表。** 列表非空时，官方安装脚本会先清空 `extensions/plugins` 下的文件，再下载列表中的 JAR。Worker 26.1.0 是 Java Agent，放进此目录会导致 Web 启动报错 `Plugin key is missing from manifest`。
-
-### 2. 追加 Worker 下载、挂载和启动参数
-
-下面的配置将 Worker 单独下载到 `/opt/sonarqube/agents`。已有同名列表时只追加条目。若已配置 Web 或 CE 的 `javaAdditionalOpts`，在原值后追加对应的 `-javaagent`，每个进程只加载一次。
-
-```yaml
-env:
-  - name: SQ_CE_WORKERS
-    value: "2"
-  - name: SONAR_WEB_JAVAADDITIONALOPTS
-    value: "-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar"
-  - name: SONAR_CE_JAVAADDITIONALOPTS
-    value: "-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar"
-
-extraVolumes:
-  - name: worker-agent
-    emptyDir: {}
-
-extraVolumeMounts:
-  - name: worker-agent
-    mountPath: /opt/sonarqube/agents
-    readOnly: true
-
-extraInitContainers:
-  - name: install-worker-agent
-    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 1000
-      runAsGroup: 0
-      allowPrivilegeEscalation: false
-      readOnlyRootFilesystem: true
-      capabilities:
-        drop: ["ALL"]
-      seccompProfile:
-        type: RuntimeDefault
-    volumeMounts:
-      - name: worker-agent
-        mountPath: /agents
-    workingDir: /agents
-    command: ["/bin/sh", "-eu", "-c"]
-    args:
-      - |
-        jar=sonarqube-community-worker-plugin-26.1.0.jar
-        url="https://gh-proxy.com/https://github.com/mysStack/sonarqube-community-plugin/releases/download/v26.1.0/$jar"
-        sha=57b6099dfa644b593cb181703afbd02f9017cb7c32546a7304fa758735c66b92
-        curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-          --connect-timeout 10 --max-time 120 -o "$jar.part" "$url"
-        printf '%s  %s\n' "$sha" "$jar.part" | sha256sum -c -
-        chmod 0644 "$jar.part"
-        mv -f "$jar.part" "$jar"
-```
-
-修改 `SQ_CE_WORKERS` 的值即可调整并发数，范围为 `"1"` 到 `"10"`。Pod 重建时会通过第三方代理 `gh-proxy.com` 重新下载并校验 JAR。可去掉 URL 前缀 `https://gh-proxy.com/` 直连 GitHub。下载或校验失败会阻止主容器启动。
+- 使用此 Chart 时可直接跳到[验证和回退](#4-验证和回退)。下载地址、版本和 SHA-256 已在 Chart 中配置。
+- 继续使用未修改的 SonarSource Chart 时请看[官方 Chart 的增量配置](docs/official-helm.md)，其中没有 `plugins.worker` 开关。
+- 仓库中的 `helm-chart/` 属于上游旧集群方案。以下第 1～3 节用于手工安装或自行构建 JAR。
 
 ## 1. 获取 JAR
 

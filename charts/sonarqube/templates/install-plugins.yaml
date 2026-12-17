@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ template "sonarqube.fullname" . }}-install-plugins
+  labels: {{- include "sonarqube.labels" . | nindent 4 }}
+data:
+  install_plugins.sh: |-
+    {{- $worker := .Values.plugins.worker | default dict }}
+    {{- if or .Values.plugins.install $worker.enabled }}
+      set -eu
+      cd {{ .Values.sonarqubeFolder | quote }}
+      mkdir -p extensions/plugins
+      trap 'if [ -n "${tmp:-}" ]; then rm -f "$tmp"; fi' EXIT
+
+      # Keep a verified copy on the extensions volume across Pod replacements.
+      verify() {
+        printf '%s  %s\n' "$1" "$2" | sha256sum -c -
+      }
+
+      download() {
+        url=$1
+        target=$2
+        checksum=$3
+        if [ -n "$checksum" ] && [ -f "$target" ] && verify "$checksum" "$target"; then
+          return
+        fi
+        tmp=$(mktemp "$target.tmp.XXXXXX")
+        curl {{ if .Values.plugins.noCheckCertificate }}--insecure {{ end }}{{ if .Values.plugins.netrcCreds }}--netrc-file /root/.netrc {{ end }}-fsSL --retry 3 --connect-timeout 15 --max-time 300 -o "$tmp" -- "$url"
+        test -s "$tmp"
+        if [ -n "$checksum" ]; then
+          verify "$checksum" "$tmp"
+        fi
+        chmod 644 "$tmp"
+        mv -f "$tmp" "$target"
+        tmp=
+      }
+
+      {{- if $worker.enabled }}
+      {{- $jar := include "sonarqube.workerJar" . }}
+      {{- $imageTag := tpl (include "image.tag" .) . }}
+      {{- $series := regexFind "^[0-9]+[.][0-9]+[.]" $imageTag }}
+      {{- if or (not .Values.community.enabled) (not $series) (not (hasPrefix $series $worker.version)) (not (regexMatch "^[0-9]+[.][0-9]+[.](0|[1-9][0-9]*)(-rc[.][1-9][0-9]*)?$" $worker.version)) }}
+        {{- fail "plugins.worker.version must match the Community image major.minor series" }}
+      {{- end }}
+      {{- if not (regexMatch "^([1-9]|10)$" (toString $worker.count)) }}
+        {{- fail "plugins.worker.count must be an integer between 1 and 10" }}
+      {{- end }}
+      {{- if not (regexMatch "^[a-f0-9]{64}$" ($worker.sha256 | default "")) }}
+        {{- fail "plugins.worker.sha256 must be a lowercase SHA256 digest" }}
+      {{- end }}
+      {{- $url := required "plugins.worker.url is required" $worker.url }}
+      {{- if ne (base (first (splitList "?" $url))) $jar }}
+        {{- fail (printf "plugins.worker.url must end in %s" $jar) }}
+      {{- end }}
+      # Only the configured version is passed to the JVM. Keep verified files for rollback.
+      mkdir -p extensions/agents
+      download {{ $url | replace "'" "'\\''" | squote }} extensions/agents/{{ $jar }} {{ $worker.sha256 | squote }}
+      {{- end }}
+
+      {{- $webapp := .Values.plugins.webapp }}
+      {{- if and (include "sonarqube.branchJar" .) $webapp.enabled }}
+      {{- if not (regexMatch "^[a-f0-9]{64}$" $webapp.sha256) }}
+        {{- fail "plugins.webapp.sha256 must be a lowercase SHA256 digest" }}
+      {{- end }}
+      download {{ required "plugins.webapp.url is required" $webapp.url | replace "'" "'\\''" | squote }} extensions/sonarqube-webapp.zip {{ $webapp.sha256 | squote }}
+      unzip -oq extensions/sonarqube-webapp.zip -d web
+      test -s web/index.html
+      test -d web/js
+      test -d web/css
+      {{- if $webapp.overflowFix }}
+      cp "$(dirname "$0")/overflow-fix.js" web/js/overflow-fix.js
+      printf '%s\n' 'body { overflow-y: auto !important; }' > web/css/overflow-fix.css
+      sed -i '/<\/head>/i\
+          <link rel="stylesheet" href="WEB_CONTEXT/css/overflow-fix.css">\
+          <script type="module" src="WEB_CONTEXT/js/overflow-fix.js"></script>' web/index.html
+      grep -q 'WEB_CONTEXT/js/overflow-fix.js' web/index.html
+      {{- end }}
+      {{- end }}
+
+      {{- range $url := .Values.plugins.install }}
+      {{- $name := base (first (splitList "?" $url)) }}
+      {{- if not (regexMatch "^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*[.]jar$" $name) }}
+        {{- fail "plugins.install URLs must end in a JAR filename" }}
+      {{- end }}
+      {{- if hasPrefix "sonarqube-community-worker-plugin-" $name }}
+        {{- fail "Use plugins.worker instead of plugins.install for the Worker agent" }}
+      {{- end }}
+      {{- $digest := get ($.Values.plugins.checksums | default dict) $name }}
+      {{- if and (hasPrefix "sonarqube-community-branch-plugin-" $name) (not (regexMatch "^[a-f0-9]{64}$" $digest)) }}
+        {{- fail (printf "plugins.checksums requires a lowercase SHA256 digest for %s" $name) }}
+      {{- end }}
+      download {{ $url | replace "'" "'\\''" | squote }} extensions/plugins/{{ $name }} {{ $digest | squote }}
+      {{- if hasPrefix "sonarqube-community-branch-plugin-" $name }}
+      # SonarQube cannot load two versions of the same plugin.
+      for jar in extensions/plugins/sonarqube-community-branch-plugin-*.jar; do
+        if [ "$jar" != "extensions/plugins/{{ $name }}" ]; then
+          rm -f "$jar"
+        fi
+      done
+      {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- if and (include "sonarqube.branchJar" .) .Values.plugins.webapp.enabled .Values.plugins.webapp.overflowFix }}
+  overflow-fix.js: |-
+    {{- .Files.Get "files/overflow-fix.js" | nindent 4 }}
+  {{- end }}
