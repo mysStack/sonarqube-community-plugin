@@ -4,14 +4,63 @@
 
 插件通过 Java Agent 加载。Web 和 CE 进程使用同一份 JAR，无需替换前端或安装分支插件。
 
-## 使用官方 Helm Chart
+## 官方 Helm Chart 的增量配置
 
-单实例部署直接使用 SonarSource 的 `sonarqube/sonarqube` Chart `2026.1.2`。按需选择一份配置，初始化容器会下载并校验文件，默认启用 2 个 CE Worker。无需另外执行第 1～3 步。
+已使用 SonarSource `sonarqube/sonarqube` 的项目，将下面的内容合并到现有 `values.yaml` 即可。已验证 Chart `2026.1.2`、Community `26.1.0.118079` 和 [Worker 26.1.0](https://github.com/mysStack/sonarqube-community-plugin/releases/tag/v26.1.0)。部署后直接看第 4 节验证结果。
 
-- [仅启用 Worker](examples/helm/values-worker.yaml)
-- [同时安装 Worker、分支插件和配套 WebApp](examples/helm/values-worker-branch.yaml)
+保留已有的 `plugins.install`、分支插件及 JVM 参数。Worker 是 Java Agent，需要 Web 和 CE 在启动时加载，请勿将它加入普通插件列表。
 
-[部署与迁移说明](examples/helm/README.md) 包含本地预览、已有 values 的合并方式与回退步骤。官方 Chart 不读取 `plugins.worker`。仓库原有的 `helm-chart/` 属于上游旧集群方案。
+**合并时注意**，Helm 会整段替换列表。已有以下四个键时，将新条目追加到各自的列表中。如果已设置同名的 `JAVAADDITIONALOPTS` 环境变量或对应的 `sonar.*.javaAdditionalOpts`，在原值末尾加一个空格并追加 Worker 参数，避免重复定义。
+
+```yaml
+env:
+  - name: SQ_CE_WORKERS
+    value: "2"
+  - name: SONAR_WEB_JAVAADDITIONALOPTS
+    value: "-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar"
+  - name: SONAR_CE_JAVAADDITIONALOPTS
+    value: "-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar"
+
+extraVolumes:
+  - name: worker-agent
+    emptyDir: {}
+
+extraVolumeMounts:
+  - name: worker-agent
+    mountPath: /opt/sonarqube/agents
+    readOnly: true
+
+extraInitContainers:
+  - name: install-worker-agent
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 0
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+      - name: worker-agent
+        mountPath: /agents
+    workingDir: /agents
+    command: ["/bin/sh", "-eu", "-c"]
+    args:
+      - |
+        jar=sonarqube-community-worker-plugin-26.1.0.jar
+        url="https://gh-proxy.com/https://github.com/mysStack/sonarqube-community-plugin/releases/download/v26.1.0/$jar"
+        sha=57b6099dfa644b593cb181703afbd02f9017cb7c32546a7304fa758735c66b92
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+          --connect-timeout 10 --max-time 120 -o "$jar.part" "$url"
+        printf '%s  %s\n' "$sha" "$jar.part" | sha256sum -c -
+        chmod 0644 "$jar.part"
+        mv -f "$jar.part" "$jar"
+```
+
+修改 `SQ_CE_WORKERS` 的值即可调整并发数，范围为 `"1"` 到 `"10"`。Pod 重建时会通过第三方代理 `gh-proxy.com` 重新下载并校验 JAR。可去掉 URL 前缀 `https://gh-proxy.com/` 直连 GitHub。下载或校验失败会阻止主容器启动。
 
 ## 1. 获取 JAR
 

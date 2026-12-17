@@ -70,20 +70,3 @@ package: test
 clean:
 	rm -rf "$(WORK)"
 	rm -f target/sonarqube-community-worker-plugin-*.jar
-
-# Render both examples with the unmodified SonarSource release.
-CHART_VERSION := 2026.1.2
-HELM_TGZ ?= target/deps/sonarqube-$(CHART_VERSION).tgz
-HELM_SHA256 := 5ea96b9ce7ea5a4bdea5c9834d55934daed674a362458c8ab34589efd7274f93
-
-.PHONY: helm-test
-helm-test:
-	@if [[ ! -f "$(HELM_TGZ)" ]]; then \
-	  mkdir -p "$$(dirname "$(HELM_TGZ)")" && \
-	  curl -fsSL --retry 3 -o "$(HELM_TGZ).part" \
-	    "https://github.com/SonarSource/helm-chart-sonarqube/releases/download/sonarqube-$(CHART_VERSION)-sonarqube-dce-$(CHART_VERSION)/sonarqube-$(CHART_VERSION).tgz" && \
-	  echo "$(HELM_SHA256)  $(HELM_TGZ).part" | sha256sum -c - && \
-	  mv "$(HELM_TGZ).part" "$(HELM_TGZ)"; \
-	fi
-	@echo "$(HELM_SHA256)  $(HELM_TGZ)" | sha256sum -c -
-	python3 examples/helm/test_values.py "$(HELM_TGZ)"
