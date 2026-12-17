@@ -57,13 +57,19 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          jars=(sonarqube-community-worker-plugin-*.jar)
-          [[ ${#jars[@]} == 1 && -f "${jars[0]}" ]]
+          version="${GITHUB_REF_NAME#v}"
+          jar="sonarqube-community-worker-plugin-$version.jar"
+          test -f "$jar"
+          manifest=$(unzip -p "$jar" META-INF/MANIFEST.MF | tr -d '\r')
+          grep -Fxq "Implementation-Version: $version" <<< "$manifest"
+          sonar=$(sed -n 's/^SonarQube-Version: //p' <<< "$manifest")
+          stable="${version%%-*}"
+          [[ "$sonar" == "${stable%.*}".* ]]
           args=()
           if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
             args+=(--prerelease)
           fi
-          printf 'SonarQube Community Worker Plugin\n\nSHA-256\n\n```text\n%s\n```\n' \
-            "$(sha256sum "${jars[0]}")" > notes.md
+          printf 'SonarQube Community %s\n\nSHA-256\n\n```text\n%s\n```\n' \
+            "$sonar" "$(sha256sum "$jar")" > notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag "${args[@]}" \
-            --title "Worker Plugin $GITHUB_REF_NAME" --notes-file notes.md "${jars[0]}"
+            --title "$version" --notes-file notes.md "$jar"

@@ -19,30 +19,44 @@ make package
 
 也可以直接执行 `make`。未设置 `SONARQUBE_HOME` 时，首次构建会用 `curl` 下载约 867 MiB 的官方发行包，验证 SHA-256 后用 `unzip` 提取编译依赖。后续构建会复用 `target/deps/` 中的依赖。
 
-打包会自动运行测试。成功后生成 `target/sonarqube-community-worker-plugin-26.1.0.118079.jar` 并打印 SHA-256。只需部署这一个文件。单独运行测试用 `make test`，清理构建产物用 `make clean`，已缓存的依赖会保留。
+打包会自动运行测试。成功后生成 `target/sonarqube-community-worker-plugin-26.1.0-dev.jar` 并打印 SHA-256。只需部署这一个文件。单独运行测试用 `make test`，清理构建产物用 `make clean`，已缓存的依赖会保留。
 
-### 版本标签和自动发布
+### 版本规范
 
-[GitHub Actions](.github/workflows/worker.yml) 在插件、Makefile 或工作流变更推送到分支时自动构建和测试。分支构建的临时产物保留 7 天，不创建 Release。
+**先看 SonarQube 的前两段版本号，再选插件修复版。** 例如，SonarQube `26.1.0.118079` 对应插件 `26.1.x`。插件第三段从 `0` 开始，修复一次递增一次。安装前还应核对 Release 中列出的完整 SonarQube 版本。当前仅验证过 `26.1.0.118079`。
 
-需要公开发布时，在**包含此工作流的提交**上创建版本标签并推送到 GitHub。以下为格式示例。
+| 场景 | Git 标签 | JAR 文件名 |
+| --- | --- | --- |
+| 首个正式版 | `v26.1.0` | `sonarqube-community-worker-plugin-26.1.0.jar` |
+| 第一次插件修复 | `v26.1.1` | `sonarqube-community-worker-plugin-26.1.1.jar` |
+| 首个正式版的候选版本 | `v26.1.0-rc.1` | `sonarqube-community-worker-plugin-26.1.0-rc.1.jar` |
+| 无标签的开发构建 | 无 | `sonarqube-community-worker-plugin-26.1.0-dev.jar` |
 
-| 推送的标签 | 测试通过后的结果 |
-| --- | --- |
-| `v1.0.0` | 创建同名正式 Release，附上 JAR 和校验信息 |
-| `v1.0.0-rc.1` | 创建同名预发布 Release，附上 JAR 和校验信息 |
+只有 Git 标签带前缀 `v`。Release 标题、文件名和 JAR 清单中的 `Implementation-Version` 均使用去掉前缀的插件版本。清单中的 `SonarQube-Version` 和编译依赖保留完整的四段版本号。
 
-标签表示插件版本，写入 JAR 清单的 `Implementation-Version`。文件名中的 `26.1.0.118079` 表示兼容的 SonarQube 版本。下载地址中的标签用于区分不同发布。
+### 标签校验和自动发布
+
+在仓库根目录运行以下命令可校验版本格式并模拟打包。该命令只生成本地文件，不会创建或推送标签。
+
+```bash
+RELEASE_TAG=v26.1.0 make package
+```
+
+[GitHub Actions](.github/workflows/worker.yml) 在插件、Makefile 或工作流变更推送到分支时自动构建和测试，临时产物保留 7 天。正式发布时，在包含此工作流的提交上推送 `v26.1.N` 标签。候选版使用 `v26.1.N-rc.M`，其中 `N` 从 0 开始，`M` 从 1 开始。测试及版本校验通过后，工作流创建正式或预发布 Release，附上 JAR 并在说明中列出目标 SonarQube 版本和 SHA-256。
+
+当前构建会拒绝 `v1.0.0`、`v26.2.0` 以及直接使用完整构建号的 `v26.1.0.118079`。适配新的 SonarQube 系列时，先在 [Makefile](Makefile) 中更新 `SQ_VERSION` 和两个 SHA-256 校验值，重新编译并验证兼容性，再从新系列的修复号 `0` 开始发布。
 
 ## 2. 加载插件
+
+下方示例使用正式版文件名 `sonarqube-community-worker-plugin-26.1.0.jar`。若使用本地开发版、候选版或修复版，请将两条启动参数中的文件名替换为实际文件名。
 
 将 JAR 放到 SonarQube 进程可读的 `/opt/sonarqube/agents/` 目录。若目录不存在，先创建它。请将 Agent 与 `extensions/plugins/` 下的普通插件分开存放。
 
 在 `conf/sonar.properties` 中配置 Web 和 CE 的启动参数。若对应属性已有值，在原值后加一个空格并追加下方的 `-javaagent` 参数，保留原有设置。
 
 ```properties
-sonar.web.javaAdditionalOpts=-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.118079.jar
-sonar.ce.javaAdditionalOpts=-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.118079.jar
+sonar.web.javaAdditionalOpts=-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar
+sonar.ce.javaAdditionalOpts=-javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar
 ```
 
 ## 3. 设置并发数

@@ -4,7 +4,9 @@
 
 ## 适用版本
 
-当前适配 SonarQube Community `26.1.0.118079`。插件通过 Java Agent 让 SonarQube 发现 `CoreExtension`，在 Web 和 CE 中注册 `WorkerCountProvider`。它不改写字节码，不向数据库写入配置，也不改变任务领取和结果写入逻辑。升级 SonarQube 前请重新验证这些内部接口。
+当前适配 SonarQube Community `26.1.0.118079`。插件系列为 `26.1.x`，选包时请参考[版本规范](../README.md#版本规范)。
+
+插件通过 Java Agent 让 SonarQube 发现 `CoreExtension`，在 Web 和 CE 中注册 `WorkerCountProvider`。它不改写字节码，不向数据库写入配置，也不改变任务领取和结果写入逻辑。升级 SonarQube 前请重新验证这些内部接口。
 
 ## 常见问题
 
@@ -18,11 +20,11 @@
 
 ### 需要安装 Community Branch Plugin 吗
 
-Worker 插件可单独使用。如果已经安装 Community Branch Plugin 26.1.0，保留原有的 `=web` 和 `=ce` 参数，再追加 Worker 插件的 Agent。以下示例仅展示两个插件使用的参数。
+Worker 插件可单独使用。如果已经安装 Community Branch Plugin 26.1.0，保留原有的 `=web` 和 `=ce` 参数，再追加 Worker 插件的 Agent。以下示例使用 Worker 插件 `26.1.0`，请按实际 JAR 文件名调整。
 
 ```properties
-sonar.web.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.1.0.jar=web -javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.118079.jar
-sonar.ce.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.1.0.jar=ce -javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.118079.jar
+sonar.web.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.1.0.jar=web -javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar
+sonar.ce.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.1.0.jar=ce -javaagent:/opt/sonarqube/agents/sonarqube-community-worker-plugin-26.1.0.jar
 ```
 
 Worker 插件自身不接受 `=web`、`=ce` 或数量参数。请勿同时加载其他提供 `WorkerCountProvider` 的插件。
